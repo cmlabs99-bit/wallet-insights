@@ -222,3 +222,13 @@ vulnerabilities with `npm audit --omit=dev`.
 Dependency upgrades and remediation are pending.
 These findings do not necessarily indicate exploitable
 vulnerabilities in the running application.
+
+### Security status
+
+Wallet Insights is a development and portfolio project, not a production-ready financial application.
+
+The latest recorded dashboard production-dependency audit (December 2026) reported **36 unresolved findings: 30 high and 6 moderate**. These are predominantly associated with transitive wallet-ecosystem dependencies.
+
+The project retains compatible dependency updates, while further remediation and security validation are planned before production deployment.
+
+See [SECURITY.md](SECURITY.md) for affected dependency families, current limitations, and production-readiness requirements.
