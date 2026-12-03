@@ -1,11 +1,27 @@
 import registry from "../../shared/InsightRegistry.json";
 
-// Written by contracts/scripts/deploy.js: { abi, addresses: { "<chainId>": "0x..." } }
 export const insightRegistryAbi = registry.abi;
 
 const addresses = registry.addresses as Record<string, `0x${string}`>;
 
-export function registryAddress(chainId: number | undefined): `0x${string}` | undefined {
-  if (!chainId) return undefined;
-  return addresses[String(chainId)];
+const localRegistryAddress = import.meta.env.VITE_LOCAL_REGISTRY_ADDRESS;
+
+function isAddress(value: unknown): value is `0x${string}` {
+    return typeof value === "string" && /^0x[a-fA-F0-9]{40}$/.test(value);
+}
+
+export function registryAddress(
+    chainId: number | undefined,
+): `0x${string}` | undefined {
+    if (!chainId) return undefined;
+
+    // Hardhat uses an environment-specific deployment address.
+    // Never fall back to an old address from the shared JSON.
+    if (chainId === 31337) {
+        return isAddress(localRegistryAddress)
+            ? localRegistryAddress
+            : undefined;
+    }
+
+    return addresses[String(chainId)];
 }

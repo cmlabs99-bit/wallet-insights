@@ -31,25 +31,50 @@ async function main() {
     const address = await registry.getAddress();
     console.log(`InsightRegistry deployed to ${address}`);
 
-    // Export ABI + address for the other packages
+    // Export the contract ABI and deployment configuration.
     const artifact = await hre.artifacts.readArtifact("InsightRegistry");
-    const outDir = path.join(__dirname, "..", "..", "shared");
-    fs.mkdirSync(outDir, { recursive: true });
-    const outFile = path.join(outDir, "InsightRegistry.json");
+    const rootDir = path.join(__dirname, "..", "..");
+    const sharedFile = path.join(rootDir, "shared", "InsightRegistry.json");
 
-    let existing = {};
-    if (fs.existsSync(outFile))
-        existing = JSON.parse(fs.readFileSync(outFile, "utf8"));
-    const addresses = {
-        ...(existing.addresses || {}),
-        [String(network.chainId)]: address,
-    };
+    if (hre.network.name === "localhost" || network.chainId === 31337n) {
+        // Local addresses are temporary and must not be committed.
+        const envFile = path.join(rootDir, "dashboard", ".env.local");
+        const key = "VITE_LOCAL_REGISTRY_ADDRESS";
 
-    fs.writeFileSync(
-        outFile,
-        JSON.stringify({ abi: artifact.abi, addresses }, null, 2),
-    );
-    console.log(`Wrote ${outFile}`);
+        const contents = fs.existsSync(envFile)
+            ? fs.readFileSync(envFile, "utf8")
+            : "";
+
+        // Preserve unrelated local environment settings.
+        const lines = contents
+            .split(/\r?\n/)
+            .filter((line) => !line.startsWith(`${key}=`));
+
+        lines.push(`${key}=${address}`);
+
+        fs.writeFileSync(envFile, lines.filter(Boolean).join("\n") + "\n");
+
+        console.log(`Updated local registry address in ${envFile}`);
+    } else {
+        // Persistent testnet/mainnet deployments are recorded in Git.
+        fs.mkdirSync(path.dirname(sharedFile), { recursive: true });
+
+        const existing = fs.existsSync(sharedFile)
+            ? JSON.parse(fs.readFileSync(sharedFile, "utf8"))
+            : {};
+
+        const addresses = {
+            ...(existing.addresses || {}),
+            [String(network.chainId)]: address,
+        };
+
+        fs.writeFileSync(
+            sharedFile,
+            JSON.stringify({ abi: artifact.abi, addresses }, null, 2) + "\n",
+        );
+
+        console.log(`Updated ${sharedFile}`);
+    }
 }
 
 main().catch((err) => {

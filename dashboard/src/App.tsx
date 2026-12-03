@@ -9,12 +9,16 @@ import { hardhat } from "wagmi/chains";
 
 export default function App() {
     const { address, isConnected, chainId: walletChainId } = useAccount();
-    const chainId = useChainId();
-    // Only flag a mismatch once wagmi actually knows the wallet's chain
-    const wrongChain =
-        isConnected && walletChainId !== undefined && walletChainId !== chainId;
+    const configuredChainId = useChainId();
 
+    const chainId = walletChainId ?? configuredChainId;
     const registry = registryAddress(chainId);
+
+    const wrongChain =
+        isConnected &&
+        walletChainId !== undefined &&
+        walletChainId !== configuredChainId;
+
     const { switchChain, isPending: isSwitching } = useSwitchChain();
 
     return (

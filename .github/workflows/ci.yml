@@ -1,0 +1,97 @@
+name: CI
+
+on:
+    push:
+        branches: [main, fix/dashboard-dependencies]
+    pull_request:
+        branches: [main]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    dashboard:
+        name: Dashboard Build
+        runs-on: ubuntu-latest
+
+        defaults:
+            run:
+                working-directory: dashboard
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Set up Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: "22"
+                  cache: npm
+                  cache-dependency-path: dashboard/package-lock.json
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: TypeScript check and production build
+              run: npm run build
+
+            - name: Dependency security audit (informational)
+              continue-on-error: true
+              run: npm audit --omit=dev
+
+    ai-service:
+        name: Python Tests
+        runs-on: ubuntu-latest
+
+        defaults:
+            run:
+                working-directory: ai-service
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Set up Python
+              uses: actions/setup-python@v5
+              with:
+                  python-version: "3.11"
+                  cache: pip
+                  cache-dependency-path: ai-service/requirements.txt
+
+            - name: Install dependencies
+              run: |
+                  python -m pip install --upgrade pip
+                  python -m pip install -r requirements.txt
+                  python -m pip install pytest httpx
+
+            - name: Run Python tests
+              run: python -m pytest -v
+
+    contracts:
+        name: Solidity Tests
+        runs-on: ubuntu-latest
+
+        defaults:
+            run:
+                working-directory: contracts
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Set up Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: "22"
+                  cache: npm
+                  cache-dependency-path: contracts/package-lock.json
+
+            - name: Install dependencies
+              run: npm ci
+
+            - name: Compile smart contracts
+              run: npm run compile
+
+            - name: Run Solidity tests
+              run: npm test
