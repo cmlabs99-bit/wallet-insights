@@ -51,13 +51,18 @@ cp .env.example .env
 
 ```bash
 cd contracts
-npm install
-npm test                      # 4 passing
+npm ci
 
-# terminal A: local chain with 20 funded accounts
+# Run Solidity smart contract tests
+npm test                 # 4 tests passed
+
+# Compile Solidity contracts
+npx hardhat compile      # Successful; nothing to recompile
+
+# Terminal A: start local Hardhat blockchain
 npm run node
 
-# terminal B: deploy to it → writes ../shared/InsightRegistry.json with the address for chain 31337
+# Terminal B: deploy the contract
 npm run deploy:local
 ```
 
@@ -66,12 +71,26 @@ and add the network `http://127.0.0.1:8545`, chain id `31337`.
 
 ### 2. AI service
 
+Linux/macOS:
+
 ```bash
 cd ai-service
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
-pytest                                               # 5 passing, no network needed
-uvicorn app.main:app --reload --port 8000
+python -m pytest -v
+python -m uvicorn app.main:app --reload --port 8000
+# http://localhost:8000/docs for the interactive API
+```
+
+Windows PowerShell:
+
+```powershell
+cd ai-service
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 # http://localhost:8000/docs for the interactive API
 ```
 
@@ -95,6 +114,49 @@ Connect → Overview loads → **Analyze this wallet** → **Save hash on-chain*
 1. Get Sepolia ETH from a faucet into a throwaway account; put its key in `DEPLOYER_PRIVATE_KEY`.
 2. `cd contracts && npm run deploy:sepolia` → the Sepolia address is added to `shared/InsightRegistry.json`.
 3. Set `CHAIN_ID=11155111` for the AI service, switch MetaMask to Sepolia, done.
+
+## Build and Test Verification
+
+The project was tested locally on Windows using Python 3.11.9.
+
+| Component            | Command               | Result              |
+| -------------------- | --------------------- | ------------------- |
+| Python/FastAPI       | `python -m pytest -v` | ✅ 6 tests passed   |
+| React/TypeScript     | `npm run build`       | ✅ Build successful |
+| Solidity/Hardhat     | `npm test`            | ✅ 4 tests passed   |
+| Solidity compilation | `npx hardhat compile` | ✅ Up to date       |
+
+### Backend Test Coverage
+
+The Python test suite verifies:
+
+- API health checks
+- Invalid wallet address validation
+- Report hash consistency
+- Rules-based wallet analysis
+- Schema-constrained LLM response handling
+- Canonical JSON hashing
+
+### Smart Contract Test Coverage
+
+The Solidity tests verify:
+
+- Saving insights and emitting events
+- Isolation of insights between wallets
+- Retrieving insights in reverse chronological order
+- Rejecting invalid inputs
+
+### Frontend Build
+
+The React dashboard successfully passed TypeScript
+validation and the Vite production build.
+
+**Verification summary:** 10 automated tests passed,
+and the frontend production build completed successfully.
+
+These results establish local build and test success.
+They do not imply that production deployment, security,
+or all end-to-end workflows have been verified.
 
 ## Guided tour — read these in order
 
@@ -148,10 +210,15 @@ Connect → Overview loads → **Analyze this wallet** → **Save hash on-chain*
   typed `report_insight` schema — it cannot do anything with injected text except put words in
   the report.
 
-## What was verified when this scaffold was generated
+### Dependency Audit
 
-The Python logic (rules engine, canonical hashing, tool-schema ↔ model parity) was exercised
-offline. `npm install`/`pip install` could not run in the generation sandbox (no registry
-access), so the Hardhat tests and the Vite build were **not** executed there. Expect to fix
-small things on first run (a version pin, a type nit); that's normal and part of the exercise.
-If something fails, the error plus the file name is enough for me to fix it with you.
+The dashboard production dependency audit currently reports
+37 findings (30 high, 7 moderate), primarily within the
+Web3 wallet integration dependency tree.
+
+The smart contract project reports zero production dependency
+vulnerabilities with `npm audit --omit=dev`.
+
+Dependency upgrades and remediation are pending.
+These findings do not necessarily indicate exploitable
+vulnerabilities in the running application.
