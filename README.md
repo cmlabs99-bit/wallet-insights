@@ -1,12 +1,18 @@
 # Wallet Insights
 
+[![CI](https://github.com/cmlabs99-bit/wallet-insights/actions/workflows/ci.yml/badge.svg)](https://github.com/cmlabs99-bit/wallet-insights/actions/workflows/ci.yml)
+
 https://github.com/user-attachments/assets/e852e5ce-0fbc-4812-8a7c-d4da6eac1155
 
 ![Wallet Insights demo — connect, analyze with a local LLM, save the report hash on-chain](docs/wallet-insights-demo.gif)
 
-An AI-powered Web3 sample app: connect a wallet, get a plain-English read of its on-chain
-activity written by Claude, and anchor a hash of that report in a smart contract so it can
-be verified later.
+Wallet Insights is a full-stack Web3 portfolio application that analyzes Ethereum wallet activity and anchors verifiable report hashes on-chain.
+
+Built with **React, TypeScript, FastAPI, Python, Solidity, Hardhat, wagmi, and viem**, it demonstrates wallet connectivity, blockchain data retrieval, structured AI analysis, deterministic report hashing, and smart-contract interactions.
+
+The application supports Claude-powered analysis, optional local LLM integration, and a rules-based fallback that works without paid AI API access.
+
+Users can connect a wallet, inspect its activity, generate an analysis report, and save the report hash to an Ethereum-compatible smart contract through a wallet-signed transaction.
 
 ```
 ┌──────────────────────┐   HTTP (JSON)   ┌───────────────────────┐   JSON-RPC / Etherscan
@@ -28,12 +34,12 @@ and compare it with what's on-chain.
 
 ## Folders
 
-| Folder        | Stack                                  | Purpose                                                |
-| ------------- | -------------------------------------- | ------------------------------------------------------ |
-| `contracts/`  | Solidity 0.8.24, Hardhat, ethers v6    | `InsightRegistry` + tests + deploy script              |
-| `ai-service/` | Python 3.11+, FastAPI, Anthropic SDK   | Reads wallet data, asks Claude for a structured report |
-| `dashboard/`  | React 18, Vite, TypeScript, wagmi/viem | Wallet connect, overview, AI panel, on-chain history   |
-| `shared/`     | JSON                                   | Contract ABI + deployed addresses (written by deploy)  |
+| Folder        | Stack                                  | Purpose                                                  |
+| ------------- | -------------------------------------- | -------------------------------------------------------- |
+| `contracts/`  | Solidity 0.8.24, Hardhat, ethers v6    | `InsightRegistry` + tests + deploy script                |
+| `ai-service/` | Python 3.11+, FastAPI, Anthropic SDK   | Reads wallet data, asks Claude for a structured report   |
+| `dashboard/`  | React 18, Vite, TypeScript, wagmi/viem | Wallet connect, overview, AI panel, on-chain history     |
+| `shared/`     | JSON                                   | Contract ABI and persistent network deployment addresses |
 
 ## Run it locally (all four parts)
 
@@ -65,6 +71,9 @@ npm run node
 # Terminal B: deploy the contract
 npm run deploy:local
 ```
+
+**Note:** `npm run deploy:local` automatically updates
+`dashboard/.env.local` with the local contract address.
 
 Import one of the printed Hardhat private keys into MetaMask (a throwaway "Hardhat" account)
 and add the network `http://127.0.0.1:8545`, chain id `31337`.
@@ -126,6 +135,22 @@ The project was tested locally on Windows using Python 3.11.9.
 | Solidity/Hardhat     | `npm test`            | ✅ 4 tests passed   |
 | Solidity compilation | `npx hardhat compile` | ✅ Up to date       |
 
+### Local End-to-End Verification
+
+The following workflow was successfully tested using the local Hardhat blockchain (chain ID `31337`), MetaMask, FastAPI, and the React dashboard:
+
+1. Connect MetaMask to the local Hardhat network.
+2. Retrieve the connected wallet's balance and transaction count.
+3. Generate a rules-based wallet analysis.
+4. Calculate a Keccak256 hash of the generated report.
+5. Submit the report hash to the `InsightRegistry` smart contract.
+6. Confirm that the transaction was mined.
+7. Retrieve and display the saved report in the dashboard's on-chain history.
+
+The GitHub Actions CI workflow also successfully completed all three jobs: Dashboard Build, Python Tests, and Solidity Tests.
+
+These results establish local functional verification and CI validation, not production security certification.
+
 ### Backend Test Coverage
 
 The Python test suite verifies:
@@ -155,8 +180,9 @@ validation and the Vite production build.
 and the frontend production build completed successfully.
 
 These results establish local build and test success.
-They do not imply that production deployment, security,
-or all end-to-end workflows have been verified.
+The automated tests and local end-to-end verification confirm
+the tested development workflows. They do not establish production
+readiness or comprehensive security assurance.
 
 ## Guided tour — read these in order
 
@@ -177,10 +203,9 @@ or all end-to-end workflows have been verified.
 7. **`dashboard/src/components/InsightPanel.tsx`** — `useMutation` for the API call,
    `useWriteContract` for the transaction, `useWaitForTransactionReceipt` to know it mined. That
    trio is most of dApp front-end work.
-8. **`contracts/scripts/deploy.js`** — writes the ABI and address to `shared/`, which is how the
-   front end learns where the contract lives without hard-coding anything.
+8. **`contracts/scripts/deploy.js`** — deploys `InsightRegistry` and updates the appropriate deployment configuration. Local Hardhat deployments write their temporary contract address to the Git-ignored `dashboard/.env.local` file. Other configured network deployments, such as Sepolia, update `shared/InsightRegistry.json`. This separates temporary local contract addresses from persistent deployment records.
 
-## Exercises (in rough order of effort)
+## Future Enhancements (in rough order of effort)
 
 1. **Pin the report to IPFS.** Upload `report_json` (web3.storage or Pinata) and pass the CID as
    `uri` in `saveInsight`. Then show a "Verify" button that fetches the URI, hashes it client-side
@@ -209,19 +234,6 @@ or all end-to-end workflows have been verified.
   The system prompt tells the model to describe, not act, and the model has no tools except the
   typed `report_insight` schema — it cannot do anything with injected text except put words in
   the report.
-
-### Dependency Audit
-
-The dashboard production dependency audit currently reports
-37 findings (30 high, 7 moderate), primarily within the
-Web3 wallet integration dependency tree.
-
-The smart contract project reports zero production dependency
-vulnerabilities with `npm audit --omit=dev`.
-
-Dependency upgrades and remediation are pending.
-These findings do not necessarily indicate exploitable
-vulnerabilities in the running application.
 
 ### Security status
 
